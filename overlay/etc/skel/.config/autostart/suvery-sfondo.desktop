@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Suvery sfondo
+Exec=sh -c "gsettings set org.gnome.desktop.background picture-uri file:///usr/share/backgrounds/suvery/suvery-wallpaper.png; gsettings set org.gnome.desktop.background picture-uri-dark file:///usr/share/backgrounds/suvery/suvery-wallpaper.png; gsettings set org.gnome.desktop.background picture-options zoom; gsettings set org.gnome.desktop.interface color-scheme prefer-dark"
+X-GNOME-Autostart-enabled=true

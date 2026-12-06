@@ -2,6 +2,6 @@
 Type=Application
 Name=Installa Suvery Security OS
 Icon=/usr/share/suvery/suvery.png
-Exec=xfce4-terminal -e "sudo /usr/local/sbin/suvery-installer"
+Exec=sh -c 'for t in kgx gnome-terminal xterm; do command -v $t >/dev/null && exec $t -e sudo /usr/local/sbin/suvery-installer; done'
 Terminal=false
 Categories=System;

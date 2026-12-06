@@ -21,12 +21,10 @@ xf86-input-libinput
 mesa
 xf86-video-vesa
 xf86-video-fbdev
-xfce4
-xfce4-goodies
-lightdm
-lightdm-gtk-greeter
+gnome
+gdm
+xterm
 networkmanager
-network-manager-applet
 firefox
 mpv
 ttf-dejavu
@@ -110,7 +108,7 @@ if grep -q '^wheel:' "$A/etc/group"; then sed -i '/^wheel:/ s/$/,admin/; s/^\(wh
 grep -q '^autologin:' "$A/etc/group" || echo 'autologin:x:997:admin' >> "$A/etc/group"
 sed -i '/^autologin:/ { /admin/! s/$/admin/ }' "$A/etc/group"
 for g in wheel autologin; do grep -q "^$g:" "$A/etc/gshadow" || echo "$g:!::admin" >> "$A/etc/gshadow"; done
-ln -sf /usr/lib/systemd/system/lightdm.service "$A/etc/systemd/system/display-manager.service"
+ln -sf /usr/lib/systemd/system/gdm.service "$A/etc/systemd/system/display-manager.service"
 ln -sf /usr/lib/systemd/system/graphical.target "$A/etc/systemd/system/default.target"
 for s in NetworkManager nftables apparmor auditd; do
     ln -sf "/usr/lib/systemd/system/$s.service" "$A/etc/systemd/system/multi-user.target.wants/$s.service"

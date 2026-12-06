@@ -31,7 +31,7 @@ mkdir -p /mnt/{proc,sys,dev,run,tmp}; chmod 1777 /mnt/tmp
 genfstab -U /mnt > /mnt/etc/fstab
 echo suvery > /mnt/etc/hostname
 # via le impostazioni del sistema live
-rm -f /mnt/etc/mkinitcpio.conf.d/archiso.conf /mnt/etc/lightdm/lightdm.conf.d/50-suvery.conf \
+rm -f /mnt/etc/mkinitcpio.conf.d/archiso.conf /mnt/etc/gdm/custom.conf \
       /mnt/etc/sudoers.d/g_wheel_live /mnt/etc/sudoers.d/g_wheel /mnt/root/.zlogin /mnt/root/.automated_script.sh \
       /mnt/etc/systemd/system/getty@tty1.service.d/autologin.conf
 echo '%wheel ALL=(ALL:ALL) ALL' > /mnt/etc/sudoers.d/suvery; chmod 440 /mnt/etc/sudoers.d/suvery
@@ -41,10 +41,7 @@ ALL_kver="/boot/vmlinuz-linux-hardened"
 PRESETS=('default')
 default_image="/boot/initramfs-linux-hardened.img"
 P
-cat > /mnt/etc/lightdm/lightdm.conf.d/50-suvery.conf <<'L'
-[Seat:*]
-greeter-session=lightdm-gtk-greeter
-L
+mkdir -p /mnt/etc/gdm; printf '[daemon]\n' > /mnt/etc/gdm/custom.conf
 sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Suvery"/; s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet lsm=landlock,lockdown,yama,integrity,apparmor,bpf slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 randomize_kstack_offset=on vsyscall=none debugfs=off"/' /mnt/etc/default/grub
 mount --bind /dev /mnt/dev; mount -t proc proc /mnt/proc; mount -t sysfs sys /mnt/sys
 mount -t efivarfs efivarfs /mnt/sys/firmware/efi/efivars 2>/dev/null || true
