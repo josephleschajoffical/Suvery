@@ -135,8 +135,7 @@ fi
 echo ">>> [6/6] Risultato..."
 ISO="$(ls "$OUT"/*.iso 2>/dev/null | head -1)"
 [ -n "$ISO" ] || { echo "ERRORE: ISO non trovata." >&2; exit 1; }
-F="$REPO/Suvery-Security-OS-1.0-amd64.iso"
+F="$REPO/suvery-security-os-1.0-amd64.iso"
 mv -f "$ISO" "$F"
-printf 'SHA256 (%s) = %s\n' "$(basename "$F")" "$(sha256sum "$F" | cut -d' ' -f1)" > "$F.sha256"
 [ -s "$W/missing.txt" ] && { echo "Pacchetti non installati:"; cat "$W/missing.txt"; }
 ls -la "$F"
