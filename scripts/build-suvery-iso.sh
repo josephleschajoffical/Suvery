@@ -62,7 +62,7 @@ wget
 L
 : > "$W/missing.txt"
 while read -r p; do
-    if pacman -Si "$p" >/dev/null 2>&1; then echo "$p" >> "$P/packages.x86_64"
+    if pacman -Si "$p" >/dev/null 2>&1 || pacman -Sg "$p" 2>/dev/null | grep -q .; then echo "$p" >> "$P/packages.x86_64"
     else echo "AVVISO: pacchetto non trovato: $p" >&2; echo "$p" >> "$W/missing.txt"; fi
 done < "$W/extra.txt"
 sort -u -o "$P/packages.x86_64" "$P/packages.x86_64"
