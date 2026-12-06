@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/suvery-wordmark.png" width="520" alt="Suvery Security OS"></p>
+
 # Suvery Security OS
 
 Sistema operativo di sicurezza basato su Arch Linux, con kernel `linux-hardened`, firewall nftables, AppArmor, audit e desktop XFCE.
