@@ -7,7 +7,7 @@ W=/var/tmp/suvery-build; P="$W/profile"; OUT="$W/out"
 rm -rf "$W"; mkdir -p "$P" "$OUT"
 
 echo ">>> [1/6] Strumenti..."
-pacman -Syu --noconfirm --needed archiso imagemagick openssl
+pacman -Syu --noconfirm --needed archiso imagemagick openssl grub mtools dosfstools
 cp -r /usr/share/archiso/configs/releng/. "$P/"
 
 echo ">>> [2/6] Pacchetti..."
