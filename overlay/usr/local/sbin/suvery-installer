@@ -1,0 +1,63 @@
+#!/bin/bash
+# Suvery Security OS - installatore su disco (UEFI). Copia il sistema live, senza rete.
+set -e
+[ "$(id -u)" -eq 0 ] || exec sudo "$0" "$@"
+[ -d /sys/firmware/efi ] || { echo "Serve l'avvio UEFI."; exit 1; }
+SRC=/run/archiso/airootfs
+[ -d "$SRC" ] || { echo "Esegui questo dal sistema live."; exit 1; }
+echo "=== Suvery Security OS - installazione ==="
+lsblk -dno NAME,SIZE,MODEL,TRAN | grep -v -E '^(loop|sr|zram)'
+read -rp "Nome del disco dove installare (es. sda, nvme0n1): " D
+DEV="/dev/$D"; [ -b "$DEV" ] || { echo "Disco non valido."; exit 1; }
+live_dev="$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null || true)"
+case "$live_dev" in "$DEV"*) echo "Questo e' la chiavetta live."; exit 1;; esac
+echo "ATTENZIONE: TUTTO il contenuto di $DEV verra' cancellato."
+read -rp "Scrivi INSTALLA per continuare: " X; [ "$X" = "INSTALLA" ] || exit 1
+read -rp "Nome utente: " U
+[[ "$U" =~ ^[a-z_][a-z0-9_-]{0,30}$ ]] || { echo "Nome utente non valido."; exit 1; }
+read -rsp "Password: " PW; echo
+read -rsp "Ripeti password: " PW2; echo
+[ "$PW" = "$PW2" ] && [ -n "$PW" ] || { echo "Password diverse o vuote."; exit 1; }
+P="$DEV"; case "$DEV" in *nvme*|*mmcblk*) P="${DEV}p";; esac
+umount -R /mnt 2>/dev/null || true
+sgdisk -Z "$DEV"
+sgdisk -n1:0:+512M -t1:ef00 -c1:EFI -n2:0:0 -t2:8300 -c2:SUVERY "$DEV"
+partprobe "$DEV"; sleep 2
+mkfs.fat -F32 "${P}1"; mkfs.ext4 -F -L SUVERY "${P}2"
+mount "${P}2" /mnt; mkdir -p /mnt/boot/efi; mount "${P}1" /mnt/boot/efi
+echo "Copia del sistema (qualche minuto)..."
+rsync -aAXH --exclude=/proc --exclude=/sys --exclude=/dev --exclude=/run --exclude=/tmp "$SRC"/ /mnt/
+mkdir -p /mnt/{proc,sys,dev,run,tmp}; chmod 1777 /mnt/tmp
+genfstab -U /mnt > /mnt/etc/fstab
+echo suvery > /mnt/etc/hostname
+# via le impostazioni del sistema live
+rm -f /mnt/etc/mkinitcpio.conf.d/archiso.conf /mnt/etc/lightdm/lightdm.conf.d/50-suvery.conf \
+      /mnt/etc/sudoers.d/g_wheel_live /mnt/etc/sudoers.d/g_wheel /mnt/root/.zlogin /mnt/root/.automated_script.sh \
+      /mnt/etc/systemd/system/getty@tty1.service.d/autologin.conf
+echo '%wheel ALL=(ALL:ALL) ALL' > /mnt/etc/sudoers.d/suvery; chmod 440 /mnt/etc/sudoers.d/suvery
+cat > /mnt/etc/mkinitcpio.d/linux-hardened.preset <<'P'
+ALL_config="/etc/mkinitcpio.conf"
+ALL_kver="/boot/vmlinuz-linux-hardened"
+PRESETS=('default')
+default_image="/boot/initramfs-linux-hardened.img"
+P
+cat > /mnt/etc/lightdm/lightdm.conf.d/50-suvery.conf <<'L'
+[Seat:*]
+greeter-session=lightdm-gtk-greeter
+L
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Suvery"/; s/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet lsm=landlock,lockdown,yama,integrity,apparmor,bpf slab_nomerge init_on_alloc=1 init_on_free=1 page_alloc.shuffle=1 randomize_kstack_offset=on vsyscall=none debugfs=off"/' /mnt/etc/default/grub
+mount --bind /dev /mnt/dev; mount -t proc proc /mnt/proc; mount -t sysfs sys /mnt/sys
+mount -t efivarfs efivarfs /mnt/sys/firmware/efi/efivars 2>/dev/null || true
+chroot /mnt /bin/bash -e <<CH
+[ -f /boot/vmlinuz-linux-hardened ] || pacman -Sy --noconfirm linux-hardened
+userdel -r admin 2>/dev/null || true
+useradd -m -G wheel -s /bin/bash "$U"
+echo "$U:$PW" | chpasswd
+passwd -l root
+mkdir -p /home/$U/.config; cp -a /etc/skel/.config/. /home/$U/.config/; chown -R $U:$U /home/$U
+mkinitcpio -P
+grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Suvery --removable
+grub-mkconfig -o /boot/grub/grub.cfg
+CH
+umount -R /mnt
+echo "FATTO. Spegni, togli la chiavetta e riaccendi."

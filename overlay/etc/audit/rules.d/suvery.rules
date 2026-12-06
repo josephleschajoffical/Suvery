@@ -1,0 +1,25 @@
+## Suvery Security OS - regole di audit
+-D
+-b 8192
+-f 1
+# identita' e accessi
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/sudoers -p wa -k sudoers
+-w /etc/sudoers.d/ -p wa -k sudoers
+-w /etc/ssh/sshd_config -p wa -k sshd
+-w /etc/ssh/sshd_config.d/ -p wa -k sshd
+-w /var/log/lastlog -p wa -k logins
+-w /var/log/faillog -p wa -k logins
+# attivita' pianificate
+-w /etc/crontab -p wa -k cron
+-w /etc/cron.d/ -p wa -k cron
+# moduli del kernel
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k modules
+# cambi dell'orologio
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time
+# uso di sudo / su
+-w /usr/bin/sudo -p x -k privileged
+-w /usr/bin/su -p x -k privileged

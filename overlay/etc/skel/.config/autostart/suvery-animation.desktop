@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Suvery animazione
+Exec=mpv --fullscreen --no-osd-bar --really-quiet /usr/share/suvery/suvery-boot-animation.mp4
+X-GNOME-Autostart-enabled=true

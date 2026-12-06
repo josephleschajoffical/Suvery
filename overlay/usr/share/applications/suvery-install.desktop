@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Installa Suvery Security OS
+Icon=/usr/share/suvery/suvery.png
+Exec=xfce4-terminal -e "sudo /usr/local/sbin/suvery-installer"
+Terminal=false
+Categories=System;
