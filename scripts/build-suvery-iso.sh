@@ -68,7 +68,8 @@ sort -u -o "$P/packages.x86_64" "$P/packages.x86_64"
 echo ">>> [3/6] Marchio, kernel hardened, avvio..."
 sed -i 's/^iso_name=.*/iso_name="suvery-security-os"/; s/^iso_label=.*/iso_label="SUVERY_OS"/; s/^iso_publisher=.*/iso_publisher="Suvery Security OS"/; s/^iso_application=.*/iso_application="Suvery Security OS"/' "$P/profiledef.sh"
 # UEFI con GRUB (mostra sfondo con logo)
-sed -i "s/uefi-x64\.systemd-boot\.esp/uefi-x64.grub.esp/; s/uefi-x64\.systemd-boot\.eltorito/uefi-x64.grub.eltorito/" "$P/profiledef.sh"
+cp "$P/profiledef.sh" "$W/profiledef.systemd-boot.sh"
+sed -i "s/'uefi\.systemd-boot'/'uefi.grub'/" "$P/profiledef.sh"
 grep -n bootmodes -A8 "$P/profiledef.sh" | head -12
 # preset del kernel hardened
 if [ -f "$P/airootfs/etc/mkinitcpio.d/linux.preset" ]; then
@@ -121,7 +122,15 @@ rm -f "$A"/etc/systemd/system/multi-user.target.wants/{systemd-networkd,iwd}.ser
 sed -i '/^file_permissions=(/a\  ["/usr/local/sbin/suvery-installer"]="0:0:755"\n  ["/etc/sudoers.d/g_wheel_live"]="0:0:440"\n  ["/home/admin"]="1000:1000:750"' "$P/profiledef.sh"
 
 echo ">>> [5/6] Costruzione ISO (lunga)..."
-mkarchiso -v -w "$W/work" -o "$OUT" "$P" 2>&1 | tail -n 200
+if ! mkarchiso -v -w "$W/work" -o "$OUT" "$P" > "$W/mkarchiso.log" 2>&1; then
+    echo "AVVISO: avvio UEFI con GRUB non riuscito, riprovo con systemd-boot" >&2
+    tail -n 40 "$W/mkarchiso.log" >&2
+    rm -rf "$W/work" "$OUT"/*; cp "$W/profiledef.systemd-boot.sh" "$P/profiledef.sh"
+    sed -i '/^file_permissions=(/a\  ["/usr/local/sbin/suvery-installer"]="0:0:755"\n  ["/etc/sudoers.d/g_wheel_live"]="0:0:440"\n  ["/home/admin"]="1000:1000:750"' "$P/profiledef.sh"
+    mkarchiso -v -w "$W/work" -o "$OUT" "$P" 2>&1 | tail -n 200
+else
+    tail -n 30 "$W/mkarchiso.log"
+fi
 
 echo ">>> [6/6] Risultato..."
 ISO="$(ls "$OUT"/*.iso 2>/dev/null | head -1)"
