@@ -85,13 +85,38 @@ grep -rn "vmlinuz-linux-hardened" "$P/syslinux" "$P/grub" | head -3
 grep -rq "vmlinuz-linux-hardened" "$P/syslinux" "$P/grub" || { echo "ERRORE: boot non adattato" >&2; exit 1; }
 # immagini del menu di avvio
 convert "$REPO/assets/suvery-wallpaper.png" -resize 800x600^ -gravity center -extent 800x600 "$P/syslinux/splash.png"
-convert "$REPO/assets/suvery-wallpaper.png" -resize 1920x1080^ -gravity center -extent 1920x1080 "$P/grub/suvery.png"
-GBG='insmod all_video\ninsmod gfxterm\ninsmod png\nset gfxmode=auto\nterminal_output gfxterm\nbackground_image /boot/grub/suvery.png'
-if grep -q '^search .*--set=root' "$P/grub/grub.cfg"; then
-    sed -i "/^search .*--set=root/a ${GBG}" "$P/grub/grub.cfg"
-else
-    sed -i "1i ${GBG}" "$P/grub/grub.cfg"
+convert "$REPO/assets/suvery-wallpaper.png" -resize 1920x1080^ -gravity center -extent 1920x1080 \
+    -strip -interlace none -define png:color-type=2 "$P/grub/suvery.png"
+# GRUB ha bisogno di un font per la modalita' grafica: senza, lo sfondo non appare
+for f in /usr/share/grub/unicode.pf2 /boot/grub/fonts/unicode.pf2; do
+    [ -f "$f" ] && cp -f "$f" "$P/grub/unicode.pf2" && break
+done
+[ -f "$P/grub/unicode.pf2" ] || { echo "ERRORE: font GRUB non trovato" >&2; exit 1; }
+cat > "$W/gbg.cfg" <<'G'
+insmod all_video
+insmod gfxterm
+insmod png
+insmod font
+if loadfont ($root)/boot/grub/unicode.pf2; then
+    set gfxmode=auto
+    terminal_output gfxterm
+    background_image -m stretch ($root)/boot/grub/suvery.png
+    set color_normal=white/black
+    set color_highlight=black/light-cyan
 fi
+G
+for cfg in "$P/grub/"*.cfg; do
+    if grep -q -- '--set=root' "$cfg"; then
+        awk -v f="$W/gbg.cfg" '
+            !ins && /--set=root/ { print; while ((getline l < f) > 0) print l; close(f); ins=1; next }
+            { print }
+        ' "$cfg" > "$cfg.new"
+    else
+        cat "$W/gbg.cfg" "$cfg" > "$cfg.new"
+    fi
+    mv "$cfg.new" "$cfg"
+done
+grep -l background_image "$P/grub/"*.cfg | head -3
 
 echo ">>> [4/6] Sistema live (utente, desktop, servizi, sicurezza)..."
 A="$P/airootfs"
