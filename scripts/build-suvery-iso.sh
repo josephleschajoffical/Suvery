@@ -121,6 +121,33 @@ rm -f "$A"/etc/systemd/system/multi-user.target.wants/{systemd-networkd,iwd}.ser
 # permessi
 sed -i '/^file_permissions=(/a\  ["/usr/local/sbin/suvery-installer"]="0:0:755"\n  ["/etc/sudoers.d/g_wheel_live"]="0:0:440"\n  ["/home/admin"]="1000:1000:750"' "$P/profiledef.sh"
 
+
+# --- Lingua italiana (sistema, console, tastiera, GNOME) ---
+sed -i 's/^#it_IT.UTF-8 UTF-8/it_IT.UTF-8 UTF-8/; s/^#en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+locale-gen
+mkdir -p "$A/usr/lib/locale" "$A/etc/X11/xorg.conf.d"
+cp -f /usr/lib/locale/locale-archive "$A/usr/lib/locale/locale-archive"
+printf 'it_IT.UTF-8 UTF-8\nen_US.UTF-8 UTF-8\n' > "$A/etc/locale.gen"
+printf 'LANG=it_IT.UTF-8\n' > "$A/etc/locale.conf"
+printf 'KEYMAP=it\nFONT=lat9w-16\n' > "$A/etc/vconsole.conf"
+cat > "$A/etc/X11/xorg.conf.d/00-keyboard.conf" <<'K'
+Section "InputClass"
+    Identifier "tastiera"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "it"
+EndSection
+K
+mkdir -p "$A/etc/skel/.config/autostart"
+cat > "$A/etc/skel/.config/autostart/suvery-lingua.desktop" <<'G'
+[Desktop Entry]
+Type=Application
+Name=Suvery lingua
+Exec=sh -c "gsettings set org.gnome.desktop.input-sources sources \"[('xkb','it')]\""
+X-GNOME-Autostart-enabled=true
+G
+cp -a "$REPO/overlay/etc/skel/." "$A/home/admin/" 2>/dev/null || true
+cp -a "$A/etc/skel/.config/autostart/suvery-lingua.desktop" "$A/home/admin/.config/autostart/" 2>/dev/null || true
+
 echo ">>> [5/6] Costruzione ISO (lunga)..."
 if ! mkarchiso -v -w "$W/work" -o "$OUT" "$P" > "$W/mkarchiso.log" 2>&1; then
     echo "AVVISO: avvio UEFI con GRUB non riuscito, riprovo con systemd-boot" >&2
